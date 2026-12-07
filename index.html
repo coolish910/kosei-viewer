@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="校正ビューア">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>校正ビューア</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" class="noDoc">
+
+  <header id="topbar">
+    <button id="btnLib" class="tb" type="button" aria-label="文書の一覧">
+      <svg viewBox="0 0 24 24" class="ic"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>文書</span>
+    </button>
+    <div id="docTitle"><span id="docName">校正ビューア</span><span id="docSub"></span></div>
+    <button id="btnSearch" class="tb" type="button" aria-label="本文を検索">
+      <svg viewBox="0 0 24 24" class="ic"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    </button>
+    <button id="btnPage" class="tb num" type="button" aria-label="ページ・目次へ移動">– / –</button>
+    <button id="btnFit" class="tb" type="button" hidden>全体表示</button>
+    <button id="btnList" class="tb" type="button">一覧<span id="cntAll" class="pill">0</span></button>
+    <button id="btnExport" class="tb" type="button">書き出し<span id="expDot" class="dot" hidden></span></button>
+    <button id="btnMenu" class="tb" type="button" aria-label="メニュー">
+      <svg viewBox="0 0 24 24" class="ic fill"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+  </header>
+
+  <div id="mid">
+    <main id="stage">
+      <div id="page">
+        <div id="cvwrap"></div>
+        <div id="overlay">
+          <svg id="ink" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+          <div id="pagetags"></div>
+        </div>
+      </div>
+      <div id="loading" hidden><span class="spin"></span><span id="loadingText">読み込み中…</span></div>
+      <div id="empty" class="nogesture">
+        <div class="emptyCard">
+          <h1>校正ビューア</h1>
+          <p class="lead">A5版の教科書（PDF）を見ながら、<b class="c-err">誤り</b>・<b class="c-jp">日本語</b>・<b class="c-more">説明不足</b> の 3 種類の印を付けます。<br>印とメモはこの端末に保存され、機内モードでも使えます。</p>
+          <div class="emptyBtns">
+            <button id="btnAddEmpty" class="btn primary" type="button">PDF を追加</button>
+            <button id="btnServerEmpty" class="btn" type="button" hidden>この PC の PDF を取り込む</button>
+          </div>
+          <ol class="steps">
+            <li>iPad では、Safari の共有ボタンから「ホーム画面に追加」して、<b>ホーム画面のアイコンから</b>開く</li>
+            <li>「PDF を追加」で、ファイルアプリ（OneDrive など）から PDF を選ぶ（本冊と別冊をまとめて選べます）</li>
+            <li>メニューの「オフラインの準備」がすべて緑になったら、機内モードで一度試す</li>
+          </ol>
+          <p id="offlineChip" class="chip">準備を確認中…</p>
+        </div>
+      </div>
+    </main>
+
+    <aside id="panel">
+      <div class="panelHead">
+        <div class="seg" id="segScope">
+          <button type="button" data-scope="page" class="on">このページ</button>
+          <button type="button" data-scope="all">全ページ</button>
+        </div>
+        <button id="btnPanelClose" class="tb small" type="button" aria-label="一覧を閉じる">閉じる</button>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div id="list"></div>
+    </aside>
+  </div>
+
+  <footer id="toolbar">
+    <button id="btnPrev" class="nav" type="button" aria-label="前のページ"><svg viewBox="0 0 24 24" class="ic big"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="tools">
+      <button class="tool" data-mode="view" type="button"><svg viewBox="0 0 24 24" class="ic"><path d="M8 11V5.5a1.5 1.5 0 013 0V10m0-1V4.5a1.5 1.5 0 013 0V10m0-.5V6a1.5 1.5 0 013 0v8.5c0 3.6-2.4 6-6 6h-.6c-1.9 0-3.3-.8-4.4-2.4L3.7 14a1.6 1.6 0 012.6-1.8L8 14.2V11"/></svg><span>閲覧</span></button>
+      <button class="tool cat-err" data-mode="err" type="button"><i class="sw"></i><span>誤り</span></button>
+      <button class="tool cat-jp" data-mode="jp" type="button"><i class="sw"></i><span>日本語</span></button>
+      <button class="tool cat-more" data-mode="more" type="button"><i class="sw"></i><span>説明不足</span></button>
+      <span class="sep"></span>
+      <button id="btnShape" class="tool2" type="button" aria-label="印の形を切り替え"><svg viewBox="0 0 24 24" class="ic" id="icShape"></svg><span id="lblShape">四角</span></button>
+      <button id="btnWhole" class="tool2" type="button" aria-label="このページ全体に印を付ける"><svg viewBox="0 0 24 24" class="ic"><rect x="4" y="5" width="16" height="12" rx="1.5"/><path d="M8 20h8"/></svg><span>全体</span></button>
+      <button id="btnUndo" class="tool2" type="button" aria-label="取り消す"><svg viewBox="0 0 24 24" class="ic"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12"/></svg><span>取消</span></button>
+    </div>
+    <button id="btnNext" class="nav" type="button" aria-label="次のページ"><svg viewBox="0 0 24 24" class="ic big"><path d="M9 5l7 7-7 7"/></svg></button>
+  </footer>
+</div>
+
+<!-- 印の編集 -->
+<div id="sheet" hidden>
+  <div class="sheetHead">
+    <div class="seg cats" id="sheetCats"></div>
+    <button id="sheetClose" class="tb small" type="button">閉じる</button>
+  </div>
+  <div id="sheetCtx" class="ctx"></div>
+  <textarea id="sheetNote" rows="3" placeholder="メモ（書かなくてもよい）" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div id="sheetPhrases" class="phrases"></div>
+  <div class="sheetFoot">
+    <button id="sheetDelete" class="btn danger" type="button">この印を消す</button>
+    <span id="sheetInfo" class="muted"></span>
+  </div>
+</div>
+
+<div id="toast" hidden><span id="toastText"></span><span id="toastBtns"></span></div>
+
+<!-- 文書の一覧 -->
+<div id="ovLib" class="ov" hidden>
+  <div class="card">
+    <div class="cardHead"><h2>文書</h2><button class="tb small" data-close type="button">閉じる</button></div>
+    <div id="libList"></div>
+    <div class="row">
+      <button id="btnAdd" class="btn primary" type="button">PDF を追加</button>
+      <button id="btnServer" class="btn" type="button" hidden>この PC の PDF を取り込む</button>
+    </div>
+    <p class="muted small">PDF はこの端末の中に保存されます。外へは送りません。</p>
+  </div>
+</div>
+
+<!-- ページ移動・目次 -->
+<div id="ovJump" class="ov" hidden>
+  <div class="card jumpCard">
+    <div class="cardHead"><h2>ページへ移動</h2><button class="tb small" data-close type="button">閉じる</button></div>
+    <div class="row jump">
+      <label class="jl">本のページ<input id="jumpPP" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="jl">PDF のページ<span class="jrow"><input id="jumpNum" type="number" inputmode="numeric" min="1" step="1"><span id="jumpOf" class="muted"></span></span></label>
+      <button id="jumpGo" class="btn primary" type="button">移動</button>
+    </div>
+    <input id="jumpRange" type="range" min="1" max="1" step="1" value="1">
+    <p id="jumpSeen" class="muted small"></p>
+    <div class="row">
+      <button id="jumpUnseen" class="btn" type="button">まだ見ていない最初のページへ</button>
+    </div>
+    <h3>目次</h3>
+    <p id="tocState" class="muted small"></p>
+    <div id="tocList"></div>
+  </div>
+</div>
+
+<!-- 検索 -->
+<div id="ovSearch" class="ov topAlign" hidden>
+  <div class="card searchCard">
+    <div class="cardHead"><h2>本文を検索</h2><button class="tb small" data-close type="button">閉じる</button></div>
+    <div class="row search">
+      <input id="searchQ" type="search" placeholder="言葉を入れる（空白は無視）" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="searchGo" class="btn primary" type="button">検索</button>
+    </div>
+    <p id="searchState" class="muted small"></p>
+    <p id="searchInfo" class="small"></p>
+    <div id="searchList"></div>
+  </div>
+</div>
+
+<!-- 書き出し -->
+<div id="ovExport" class="ov" hidden>
+  <div class="card">
+    <div class="cardHead"><h2>印の書き出し</h2><button class="tb small" data-close type="button">閉じる</button></div>
+    <p id="expSummary"></p>
+    <div class="row">
+      <button id="expShare" class="btn primary" type="button">共有・ファイルに保存</button>
+      <button id="expDownload" class="btn" type="button">ダウンロード</button>
+      <button id="expCopy" class="btn" type="button">一覧をコピー</button>
+    </div>
+    <p id="expHint" class="muted small"></p>
+    <textarea id="expText" rows="12" readonly></textarea>
+  </div>
+</div>
+
+<!-- メニュー -->
+<div id="ovMenu" class="ov" hidden>
+  <div class="card">
+    <div class="cardHead"><h2>メニュー</h2><button class="tb small" data-close type="button">閉じる</button></div>
+
+    <h3>オフラインの準備</h3>
+    <ul id="offList" class="checks"></ul>
+    <div class="row"><button id="btnRecheck" class="btn" type="button">もう一度確認</button></div>
+
+    <h3>設定</h3>
+    <label class="opt"><input type="checkbox" id="optFinger"><span>指でも印を付ける<small>オフにすると、印は Apple Pencil だけ。指はページ送りと移動に使えます</small></span></label>
+    <label class="opt"><input type="checkbox" id="optMemo"><span>印を付けたら、すぐメモ欄を開く</span></label>
+    <label class="opt"><input type="checkbox" id="optSafeFont"><span>文字が化けるときの描画に切り替える<small>遅くなりますが、フォントの相性に左右されません</small></span></label>
+
+    <h3>データ</h3>
+    <div class="row">
+      <button id="btnImportMarks" class="btn" type="button">書き出した印を読み込む</button>
+      <button id="btnClearMarks" class="btn danger" type="button">この文書の印をすべて消す</button>
+    </div>
+
+    <h3>使い方</h3>
+    <ul class="help">
+      <li>下の <b class="c-err">誤り</b>・<b class="c-jp">日本語</b>・<b class="c-more">説明不足</b> を選び、ページの上を<b>なぞる</b>と四角の印、<b>軽く触れる</b>と点の印が付きます。形は「四角／手書き」で切り替え（手書きで下線を引くと、線の上の文字が記録されます）、「全体」はページ全体への印です。</li>
+      <li>印に触れるとメモを書けます。よく使う言葉はボタンで入ります。印の下の文字・本のページ・節の見出しは自動で記録されます。</li>
+      <li>「閲覧」のときは、左右に払うとページ送り、2 本指で拡大、2 回たたくと拡大・元に戻す。</li>
+      <li>上のページ番号から、本のページ番号・目次（章と節）で移動できます。虫めがねで本文を検索できます。</li>
+      <li>「一覧」で付けた印の一覧を出し入れします（縦向きでは右からページに重なって出ます）。</li>
+      <li>見たページは自動で記録され、「書き出し」に確認済みのページ数も入ります。</li>
+      <li>降りたあと「書き出し」でファイルを保存し、パソコンへ渡してください。</li>
+    </ul>
+    <p id="verInfo" class="muted small"></p>
+  </div>
+</div>
+
+<!-- 確認 -->
+<div id="ovAsk" class="ov top" hidden>
+  <div class="card narrow">
+    <p id="askText"></p>
+    <div class="row end">
+      <button id="askCancel" class="btn" type="button">やめる</button>
+      <button id="askOk" class="btn danger" type="button">実行</button>
+    </div>
+  </div>
+</div>
+
+<div id="busy" class="ov top" hidden><div class="card narrow center"><span class="spin dark"></span><p id="busyText">処理中…</p></div></div>
+
+<input id="filePdf" class="vh" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+<input id="fileJson" class="vh" type="file" accept="application/json,.json,text/plain" tabindex="-1" aria-hidden="true">
+
+<script src="sw-manifest.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
